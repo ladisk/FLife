@@ -1,5 +1,5 @@
 __version__ = "3.0.1"
-from .spectralData import SpectralData
+from .spectralData import SpectralData, mean_stress_factor
 from .freq_domain import *
 from .time_domain import *
 from . import tools
