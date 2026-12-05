@@ -1,5 +1,4 @@
 import numpy as np
-from scipy.integrate import quad
 from .narrowband import Narrowband
 
 class TovoBenasciutti(Narrowband):
@@ -67,13 +66,6 @@ class TovoBenasciutti(Narrowband):
     >>> plt.ylabel('PDF')
     >>> plt.legend()
     """
-    def __init__(self, spectral_data):
-        """Get needed values from reference object.
-
-        :param spectral_data:  Instance of class SpectralData
-        """     
-        Narrowband.__init__(self, spectral_data)
-
     def _calculate_coefficient(self, method='method 2'):
         """Calculate weigthing parameter b for the Tovo-Benasciutti method. Parameter b is 
             defined by Tovo and Benasciutti [1,2,3].
@@ -198,9 +190,8 @@ class TovoBenasciutti(Narrowband):
         :rtype: float
         """ 
         if integrate_pdf:
-            d = self.get_cycle_rate(method=method) / C * \
-                quad(lambda s: s**k*self.get_PDF(s, method=method), 
-                     a=0, b=np.inf)[0]
+            d = self._damage_intensity_from_PDF(C, k, self.get_cycle_rate(method=method),
+                                                pdf=lambda s: self.get_PDF(s, method=method))
         else:
             m0 = self.spectral_data.moments[0]
             nu = self.spectral_data.nu

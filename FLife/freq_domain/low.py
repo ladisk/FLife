@@ -2,8 +2,9 @@ import numpy as np
 from scipy import stats
 from scipy import special
 import warnings
+from .spectral_method import SpectralMethod
 
-class Low(object):
+class Low(SpectralMethod):
     """Class for fatigue life estimation using frequency domain 
     method by Low[1].
 
@@ -94,9 +95,7 @@ class Low(object):
 
                 Defaults to ('equalAreaBands', 2).
          """    
-        self.spectral_data = spectral_data
-        self.PSD_splitting = PSD_splitting
-        self.band_stop_indexes = self.spectral_data._get_band_stop_frequency(self.PSD_splitting)
+        SpectralMethod.__init__(self, spectral_data, PSD_splitting)
 
     def get_life(self, C, k):
         """Calculate fatigue life with parameters C, k, as defined in [2].

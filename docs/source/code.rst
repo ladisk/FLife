@@ -7,6 +7,11 @@ Spectral data
 
 Frequency-domain fatigue life
 -----------------------------
+Base class
+**********
+.. autoclass:: FLife.freq_domain.SpectralMethod
+    :private-members: _damage_intensity_from_PDF
+
 Narrowband
 **********
 .. autoclass:: FLife.freq_domain.Narrowband

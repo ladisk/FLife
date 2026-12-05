@@ -1,3 +1,4 @@
+from .spectral_method import SpectralMethod
 from .dirlik import Dirlik
 from .tovo_benasciutti import TovoBenasciutti
 from .zhao_baker import ZhaoBaker
