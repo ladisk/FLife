@@ -1,5 +1,6 @@
 import numpy as np
-from. narrowband import Narrowband
+from .narrowband import Narrowband
+from .spectral_method import SpectralMethod
 
 class SakaiOkamura(Narrowband):
     """Class for fatigue life estimation using frequency domain 
@@ -77,9 +78,7 @@ class SakaiOkamura(Narrowband):
 
                 Defaults to ('equalAreaBands', 2).
         """ 
-        Narrowband.__init__(self, spectral_data)
-        self.PSD_splitting = PSD_splitting
-        self.band_stop_indexes = self.spectral_data._get_band_stop_frequency(self.PSD_splitting)
+        Narrowband.__init__(self, spectral_data, PSD_splitting)
 
     def get_life(self, C, k):
         """Calculate fatigue life with parameters C, k, as defined in [2].
@@ -106,5 +105,5 @@ class SakaiOkamura(Narrowband):
         T = 1/d_NB
         return T
 
-    def get_PDF(self, s):
-        raise Exception(f'Function <get_PDF> is not available for class {self.__class__.__name__:s}.')
+    # This method defines no cycle PDF; do not inherit the narrowband one.
+    get_PDF = SpectralMethod.get_PDF

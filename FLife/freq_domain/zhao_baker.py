@@ -1,9 +1,9 @@
 import numpy as np
-from scipy.integrate import quad
 from scipy.special import gamma
 from scipy.optimize import fsolve
+from .spectral_method import SpectralMethod
 
-class ZhaoBaker(object):
+class ZhaoBaker(SpectralMethod):
     """Class for fatigue life estimation using frequency domain 
     method by Zhao and Baker[1].
      
@@ -68,7 +68,7 @@ class ZhaoBaker(object):
 
         :param spectral_data:  Instance of class SpectralData
         """     
-        self.spectral_data = spectral_data
+        SpectralMethod.__init__(self, spectral_data)
 
     def _calculate_coefficients(self, method='method 1'):
         """Calculate coefficients for Zhao-Baker method.
@@ -193,9 +193,7 @@ class ZhaoBaker(object):
         """
         if integrate_pdf:
             pdf = self._get_pdf_function(method=method)
-            d = self.spectral_data.m_p / C * \
-                quad(lambda s: s**k*pdf(s), 
-                    a=0, b=np.inf)[0]
+            d = self._damage_intensity_from_PDF(C, k, self.spectral_data.m_p, pdf=pdf)
         else:
             m0 = self.spectral_data.moments[0]
             m_p = self.spectral_data.m_p

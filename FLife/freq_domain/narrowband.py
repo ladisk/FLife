@@ -1,8 +1,8 @@
 import numpy as np
 from scipy.special import gamma
-from scipy.integrate import quad
+from .spectral_method import SpectralMethod
 
-class Narrowband(object):
+class Narrowband(SpectralMethod):
     """Class for fatigue life estimation using frequency domain 
     method by Miles [1] / Bendat and Piersol [2].
    
@@ -57,13 +57,6 @@ class Narrowband(object):
     >>> plt.xlabel('Stress [MPa]')
     >>> plt.ylabel('PDF')
     """
-    def __init__(self, spectral_data):
-        """Get needed values from reference object.
-        
-        :param spectral_data:  Instance of class SpectralData
-        """                        
-        self.spectral_data = spectral_data
-
     def get_PDF(self,s):
         """Returns cycle PDF(Probability Density Function) as a function of stress s.
 
@@ -111,9 +104,7 @@ class Narrowband(object):
         :rtype: float
         """ 
         if integrate_pdf:
-            d = self.spectral_data.nu / C * \
-                quad(lambda s: s**k*self.get_PDF(s), 
-                     a=0, b=np.inf)[0]
+            d = self._damage_intensity_from_PDF(C, k, self.spectral_data.nu)
         else:
             m0 = self.spectral_data.moments[0]
             nu = self.spectral_data.nu

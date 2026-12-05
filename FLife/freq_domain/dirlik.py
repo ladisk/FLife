@@ -1,8 +1,8 @@
 import numpy as np
 from scipy import special
-from scipy.integrate import quad
+from .spectral_method import SpectralMethod
 
-class Dirlik(object):
+class Dirlik(SpectralMethod):
     """Class for fatigue life estimation using frequency domain method by Dirlik [1].
    
     References
@@ -61,7 +61,7 @@ class Dirlik(object):
 
         :param spectral_data:  Instance of class SpectralData
         """          
-        self.spectral_data = spectral_data
+        SpectralMethod.__init__(self, spectral_data)
         self._calculate_coefficients() 
 
     def _calculate_coefficients(self):
@@ -120,9 +120,7 @@ class Dirlik(object):
         :rtype: float
         """ 
         if integrate_pdf:
-            d = self.spectral_data.m_p / C * \
-                quad(lambda s: s**k*self.get_PDF(s), 
-                     a=0, b=np.inf)[0]
+            d = self._damage_intensity_from_PDF(C, k, self.spectral_data.m_p)
         else:
             m0 = self.spectral_data.moments[0]
             
