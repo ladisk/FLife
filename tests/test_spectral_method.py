@@ -73,3 +73,40 @@ def test_methods_with_pdf_return_one(cls):
 def test_base_class_requires_get_life():
     with pytest.raises(NotImplementedError):
         SpectralMethod(_sd()).get_life(1e12, 3)
+
+
+SPLITTING = {cls for cls in METHODS
+             if 'PSD_splitting' in inspect.signature(cls.__init__).parameters}
+
+
+def test_only_band_splitting_methods_take_psd_splitting():
+    assert {cls.__name__ for cls in SPLITTING} == {
+        'BandsMethod', 'FuCebon', 'GaoMoan', 'HuangMoan', 'JiaoMoan', 'Lotsberg', 'Low',
+        'Low2014', 'ModifiedFuCebon', 'SakaiOkamura'}
+
+
+@pytest.mark.parametrize('cls', sorted(set(METHODS) - SPLITTING, key=lambda cls: cls.__name__),
+                         ids=lambda cls: cls.__name__)
+def test_other_methods_reject_psd_splitting(cls):
+    # A splitting these methods would ignore must not be accepted silently.
+    with pytest.raises(TypeError):
+        cls(_sd(), ('equalAreaBands', 3))
+    with pytest.raises(TypeError):
+        cls(_sd(), PSD_splitting=('equalAreaBands', 3))
+
+
+@pytest.mark.filterwarnings('ignore::UserWarning')
+@pytest.mark.parametrize('cls', sorted(SPLITTING, key=lambda cls: cls.__name__),
+                         ids=lambda cls: cls.__name__)
+def test_psd_splitting_none_uses_the_spectral_data_splitting(cls):
+    # PSD_splitting=None means the splitting stored in SpectralData.
+    sd = _sd()
+    method = cls(sd, PSD_splitting=None)
+    assert method.PSD_splitting is None
+    assert method.band_stop_indexes == sd._get_band_stop_frequency(sd.PSD_splitting)
+    # The default splitting of SpectralData is one band; of the band methods only
+    # these handle a single band (the others need two or three bands).
+    if cls.__name__ in ('BandsMethod', 'JiaoMoan', 'GaoMoan'):
+        T = method.get_life(1e12, 3)
+        assert np.isfinite(T) and T > 0
+        assert T == cls(sd, PSD_splitting=sd.PSD_splitting).get_life(1e12, 3)

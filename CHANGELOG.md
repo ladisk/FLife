@@ -9,7 +9,7 @@
 
 ### Added
 
-- Tests over all frequency-domain methods: each is a `SpectralMethod`, and the life scales by K**-k when the PSD is scaled by K**2.
+- Tests over all frequency-domain methods: each is a `SpectralMethod`, the life scales by K**-k when the PSD is scaled by K**2, only the band-splitting methods accept `PSD_splitting`, and `PSD_splitting=None` uses the splitting of `SpectralData`.
 
 ## 3.0.1 (2026-11-10)
 

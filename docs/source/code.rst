@@ -10,7 +10,7 @@ Frequency-domain fatigue life
 Base class
 **********
 .. autoclass:: FLife.freq_domain.SpectralMethod
-    :private-members: _damage_intensity_from_PDF
+    :private-members: _damage_intensity_from_PDF, _set_PSD_splitting
 
 Narrowband
 **********

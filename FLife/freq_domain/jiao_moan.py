@@ -81,7 +81,8 @@ class JiaoMoan(Narrowband):
 
                 Defaults to ('equalAreaBands', 2).
         """
-        Narrowband.__init__(self, spectral_data, PSD_splitting)
+        Narrowband.__init__(self, spectral_data)
+        self._set_PSD_splitting(PSD_splitting)
         
     def get_life(self, C, k, approximation = False):
         """Calculate fatigue life with parameters C, k, as defined in [1, 2].

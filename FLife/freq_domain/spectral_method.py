@@ -22,8 +22,8 @@ class SpectralMethod(object):
        and the fatigue life :math:`T = 1/d`.
 
     A subclass implements :meth:`get_life` and, where the method defines one,
-    :meth:`get_PDF`. Methods that split the PSD into bands pass
-    `PSD_splitting` to :meth:`__init__`.
+    :meth:`get_PDF`. Only methods that split the PSD into bands take a
+    `PSD_splitting` argument; they store it with :meth:`_set_PSD_splitting`.
 
     References
     ----------
@@ -35,17 +35,22 @@ class SpectralMethod(object):
         Mechanical Systems and Signal Processing, 2023,
         https://doi.org/10.1016/j.ymssp.2023.110149
     """
-    def __init__(self, spectral_data, PSD_splitting=None):
+    def __init__(self, spectral_data):
         """Get needed values from reference object.
 
         :param spectral_data: Instance of class SpectralData
-        :param PSD_splitting: tuple, optional
-            Only for methods that split the PSD into bands, see the subclass.
         """
         self.spectral_data = spectral_data
-        if PSD_splitting is not None:
-            self.PSD_splitting = PSD_splitting
-            self.band_stop_indexes = self.spectral_data._get_band_stop_frequency(self.PSD_splitting)
+
+    def _set_PSD_splitting(self, PSD_splitting):
+        """Store the PSD splitting of a method that splits the PSD into bands.
+
+        :param PSD_splitting: tuple or None
+            See the subclass; `None` uses the splitting of the
+            :class:`FLife.SpectralData` instance.
+        """
+        self.PSD_splitting = PSD_splitting
+        self.band_stop_indexes = self.spectral_data._get_band_stop_frequency(self.PSD_splitting)
 
     def get_PDF(self, s):
         """Returns cycle PDF (Probability Density Function) as a function of stress s.
