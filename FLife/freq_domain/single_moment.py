@@ -1,6 +1,7 @@
 import numpy as np
 from scipy.special import gamma
 from .narrowband import Narrowband
+from .spectral_method import SpectralMethod
 
 class SingleMoment(Narrowband):
     """Class for fatigue life estimation using frequency domain 
@@ -52,13 +53,6 @@ class SingleMoment(Narrowband):
     >>> sm = FLife.SingleMoment(sd)
     >>> print(f'Fatigue life: {sm.get_life(C,k):.3e} s.')
     """
-    def __init__(self, spectral_data):
-        """Get needed values from reference object.
-
-        :param spectral_data:  Instance of class SpectralData
-        """     
-        self.spectral_data = spectral_data
-
     def damage_intesity_SM(self, m_2k, C, k):
         """Calculates damage intensity with parameters m_2k, nu, C, k, as defined in [1,2].
 
@@ -92,5 +86,5 @@ class SingleMoment(Narrowband):
         T = 1.0/dSM
         return T
     
-    def get_PDF(self, s):
-        raise Exception(f'Function <get_PDF> is not available for class {self.__class__.__name__:s}.')
+    # This method defines no cycle PDF; do not inherit the narrowband one.
+    get_PDF = SpectralMethod.get_PDF

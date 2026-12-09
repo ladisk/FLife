@@ -3,6 +3,7 @@ from scipy import stats
 from scipy import integrate
 from scipy.special import gamma
 from .narrowband import Narrowband
+from .spectral_method import SpectralMethod
 from ..tools import pdf_rayleigh_sum
 
 class JiaoMoan(Narrowband):
@@ -81,8 +82,7 @@ class JiaoMoan(Narrowband):
                 Defaults to ('equalAreaBands', 2).
         """
         Narrowband.__init__(self, spectral_data)
-        self.PSD_splitting = PSD_splitting
-        self.band_stop_indexes = self.spectral_data._get_band_stop_frequency(self.PSD_splitting)
+        self._set_PSD_splitting(PSD_splitting)
         
     def get_life(self, C, k, approximation = False):
         """Calculate fatigue life with parameters C, k, as defined in [1, 2].
@@ -173,5 +173,5 @@ class JiaoMoan(Narrowband):
         d = nuP * S_P / C
         return d
             
-    def get_PDF(self, s):
-        raise Exception(f'Function <get_PDF> is not available for class {self.__class__.__name__:s}.')
+    # This method defines no cycle PDF; do not inherit the narrowband one.
+    get_PDF = SpectralMethod.get_PDF

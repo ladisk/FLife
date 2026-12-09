@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- All frequency-domain methods derive from the new base class `FLife.SpectralMethod`, which holds what they share: the reference to `SpectralData`, the PSD band splitting, the damage from integrating a cycle PDF (`integrate_pdf=True`) and `get_PDF` for methods that define no PDF. Results are unchanged.
+- `get_PDF` of a method that defines no cycle PDF raises `NotImplementedError` (a subclass of `Exception`, so existing `except Exception` still catches it); `Low.get_PDF` raised `AttributeError`.
+
+### Added
+
+- Tests over all frequency-domain methods: each is a `SpectralMethod`, the life scales by K**-k when the PSD is scaled by K**2, only the band-splitting methods accept `PSD_splitting`, and `PSD_splitting=None` uses the splitting of `SpectralData`.
+
 ## 3.0.1 (2026-11-10)
 
 ### Changed

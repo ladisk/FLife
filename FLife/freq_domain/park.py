@@ -1,8 +1,8 @@
 import numpy as np
-from scipy.integrate import quad
 from scipy.special import gamma
+from .spectral_method import SpectralMethod
 
-class Park(object):
+class Park(SpectralMethod):
     """Class for fatigue life estimation using frequency domain 
     method by Park et al.[1].
       
@@ -62,7 +62,7 @@ class Park(object):
 
         :param spectral_data:  Instance of class SpectralData
         """     
-        self.spectral_data = spectral_data
+        SpectralMethod.__init__(self, spectral_data)
         self._set_distribution_parameters() #calculate distribution parameters
 
     def get_PDF(self, s):
@@ -104,7 +104,7 @@ class Park(object):
         m_p = self.spectral_data.m_p
 
         if integrate_pdf:
-            d = m_p / C * quad(lambda s: s**k*self.get_PDF(s), a=0, b=np.inf)[0]
+            d = self._damage_intensity_from_PDF(C, k, m_p)
         else:
             m0 = self.spectral_data.moments[0]
 

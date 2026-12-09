@@ -1,6 +1,7 @@
 import numpy as np
 from scipy.special import gamma
 from .narrowband import Narrowband
+from .spectral_method import SpectralMethod
 
 class WirschingLight(Narrowband):
     """Class for fatigue life estimation using frequency domain 
@@ -51,13 +52,6 @@ class WirschingLight(Narrowband):
     >>> wl = FLife.WirschingLight(sd)
     >>> print(f'Fatigue life: {wl.get_life(C,k):.3e} s.')
     """
-    def __init__(self, spectral_data):
-        """Get needed values from reference object.
-
-        :param spectral_data:  Instance of class SpectralData
-        """
-        Narrowband.__init__(self, spectral_data)
-                           
     def get_life(self, C, k):
         """Calculate fatigue life with parameters C, k, as defined in [2].
 
@@ -83,5 +77,5 @@ class WirschingLight(Narrowband):
         
         return T
 
-    def get_PDF(self, s):
-        raise Exception(f'Function <get_PDF> is not available for class {self.__class__.__name__:s}.')
+    # This method defines no cycle PDF; do not inherit the narrowband one.
+    get_PDF = SpectralMethod.get_PDF
