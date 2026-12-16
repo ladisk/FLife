@@ -69,6 +69,7 @@ dev = [
 
 [project.urls]
 homepage = "https://github.com/ladisk/FLife"
+Ladisk = "https://www.ladisk.si/vibration-fatigue"
 documentation = "https://flife.readthedocs.io/en/latest/index.html"
 source = "https://github.com/ladisk/FLife"
 
