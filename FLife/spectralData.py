@@ -4,7 +4,101 @@ from scipy import stats
 from .tools import random_gaussian
 import warnings
 
+def mean_stress_factor(mean_stress, correction='Goodman', Su=None, sigma_f=None):
+    """Equivalent-amplitude factor K for a constant mean stress (uniaxial).
+
+    A stationary Gaussian process with a constant mean stress `mean_stress`
+    (:math:`\\sigma_m`) is reduced to the fully reversed one the spectral
+    methods are formulated for by scaling every amplitude with a factor
+    :math:`K(\\sigma_m)`, following Niesłony and Böhm [1]_ (Eq. 14): the
+    one-sided PSD of the equivalent zero-mean process is
+
+    .. math:: G_T(f) = K(\\sigma_m)^2\\,G(f)
+
+    with :math:`K` from the equivalent fully reversed amplitude
+    :math:`\\sigma_{ar} = K\\,\\sigma_a`:
+
+    .. list-table::
+       :header-rows: 1
+
+       * - correction
+         - :math:`K`
+         - material parameter
+       * - Goodman
+         - :math:`(1 - \\sigma_m/S_u)^{-1}`
+         - ultimate strength `Su`
+       * - Gerber
+         - :math:`\\bigl(1 - (\\sigma_m/S_u)^2\\bigr)^{-1}`
+         - ultimate strength `Su`
+       * - Morrow
+         - :math:`(1 - \\sigma_m/\\sigma_f')^{-1}`
+         - fatigue strength coefficient `sigma_f`
+
+    Because spectral moments are linear in the PSD
+    (:math:`m_i = \\int f^i\\,G(f)\\,\\mathrm{d}f`), scaling :math:`G` by
+    :math:`K^2` scales every moment by :math:`K^2`. Under the Basquin curve
+    :math:`N\\,\\sigma_a^k = C` the damage of every cycle then scales by
+    :math:`K^k`, so the whole damage (and the life) carries the correction
+    without any method being changed.
+
+    Assumptions: the PSD describes the zero-mean part of the process and the
+    mean is constant over the whole history. A compressive mean
+    (:math:`\\sigma_m < 0`) is clamped to 0 — no benefit is taken from a
+    compressive mean stress, the conservative common choice; passing the
+    signed value straight into the formulas would *reduce* the equivalent
+    amplitude.
+
+    :param mean_stress: float
+        Constant mean stress :math:`\\sigma_m`, in the units of `Su` or
+        `sigma_f`.
+    :param correction: str
+        'Goodman', 'Gerber' or 'Morrow'.
+    :param Su: float, optional
+        Ultimate tensile strength, required by Goodman and Gerber.
+    :param sigma_f: float, optional
+        Fatigue strength coefficient :math:`\\sigma_f'`, required by Morrow.
+    :returns: :math:`K(\\sigma_m)`, always :math:`\\geq 1`.
+    :rtype: float
+
+    References
+    ----------
+    .. [1] A. Niesłony and T. Böhm. Mean stress effect in multiaxial fatigue
+       criteria. International Journal of Fatigue, 2016,
+       `doi:10.1016/j.ijfatigue.2016.02.031
+       <https://doi.org/10.1016/j.ijfatigue.2016.02.031>`_.
+    """
+    if correction not in ('Goodman', 'Gerber', 'Morrow'):
+        raise ValueError('Parameter `mean_stress_correction` must be one of '
+                         "'Goodman', 'Gerber', 'Morrow'.")
+    sigma_m = float(mean_stress)
+    if sigma_m < 0:
+        # No benefit from a compressive mean: the factor for sigma_m = 0 is 1.
+        sigma_m = 0.
+    if sigma_m == 0.:
+        return 1.
+    if correction == 'Morrow':
+        if sigma_f is None or not sigma_f > 0:
+            raise ValueError("Morrow correction requires a positive `sigma_f` (fatigue strength coefficient).")
+        if sigma_m >= sigma_f:
+            raise ValueError('Morrow correction is not valid for mean stress >= `sigma_f`.')
+        return 1. / (1. - sigma_m / sigma_f)
+    if Su is None or not Su > 0:
+        raise ValueError(f'{correction} correction requires a positive `Su` (ultimate tensile strength).')
+    if sigma_m >= Su:
+        raise ValueError(f'{correction} correction is not valid for mean stress >= `Su`.')
+    if correction == 'Goodman':
+        return 1. / (1. - sigma_m / Su)
+    # Gerber
+    return 1. / (1. - (sigma_m / Su)**2)
+
+
 class SpectralData(object):
+    # Class-level defaults so subclasses that never run this class's __init__
+    # (e.g. the multiaxial EquivalentStress) carry no mean stress correction.
+    mean_stress = None
+    mean_stress_correction = None
+    _mean_stress_factor = None
+
     """
     SpectralData object contains data, based on input signal time-history:
     power spectral density (PSD), spectral moments, spectral band estimators
@@ -127,6 +221,7 @@ class SpectralData(object):
     def __init__(self, input=None, window='hann', nperseg=1280,
                  noverlap=None, psd_trim_length=None, 
                  T=None, fs=None, rg=None,
+                 mean_stress=None, mean_stress_correction=None, Su=None, sigma_f=None,
                  **kwargs):
 
         """Call parent constructor, analyse input and define fatigue life parameters and constants.
@@ -193,6 +288,26 @@ class SpectralData(object):
         ------
         ValueError, for unknown input.
         """
+        # Mean stress correction (#80): the factor K(sigma_m) scales the stored
+        # spectral moments (see `mean_stress_factor`). `psd`, the generated
+        # time history and anything else that reads `psd` keep seeing the
+        # zero-mean process; only `moments` carries the correction.
+        if mean_stress_correction is not None:
+            if mean_stress is None:
+                raise ValueError('Parameter `mean_stress` is required when '
+                                 '`mean_stress_correction` is given.')
+            self.mean_stress_correction = mean_stress_correction
+            self.mean_stress = mean_stress
+            self._mean_stress_factor = mean_stress_factor(
+                mean_stress, correction=mean_stress_correction, Su=Su, sigma_f=sigma_f)
+        elif mean_stress is not None:
+            raise ValueError('Parameter `mean_stress` requires `mean_stress_correction` '
+                             "('Goodman', 'Gerber' or 'Morrow').")
+        else:
+            self.mean_stress_correction = None
+            self.mean_stress = None
+            self._mean_stress_factor = None
+
         if 'dt' in kwargs:
             warnings.warn('Parameter `dt` has been deprecated since version 1.2 and will be removed in the future.' + 
             '\nSampling interval of time signal should be given as second element of tuple `input`.')
@@ -395,6 +510,13 @@ class SpectralData(object):
         self._moment_cache = {}
         try:
             self.moments = np.ravel(self.get_spectral_moments(self.PSD_splitting, moments=[0,1,2,3,4]))
+            if getattr(self, '_mean_stress_factor', None) is not None:
+                if self.moments.size != 5:
+                    raise ValueError('Mean stress correction is supported for uniaxial input only.')
+                # G_T(f) = K(sigma_m)^2 G(f): every moment scales by K^2 (#80).
+                # `psd` stays the zero-mean process; bandwidth estimators and
+                # nu (ratios of moments) are invariant to a uniform scaling.
+                self.moments = self.moments * self._mean_stress_factor**2
             self.nu, = self.get_nup(self.PSD_splitting)
             self.m_p, = self.get_mp(self.PSD_splitting)
             self.alpha075, = self.get_bandwidth_estimator(self.PSD_splitting, i=0.75)
